@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>توقعات المباريات اليومية</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 650px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+        }
+        h2, h3 {
+            text-align: center;
+            color: #2c3e50;
+        }
+        
+        /* قسم المشرف */
+        .admin-panel {
+            background-color: #fff3e0;
+            border: 2px dashed #ffb74d;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+        .admin-panel h3 {
+            color: #e65100;
+            margin-top: 0;
+        }
+        .add-match-inputs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .add-match-inputs input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+        .btn-add {
+            background-color: #ff9800;
+            color: white;
+            font-weight: bold;
+        }
+        .btn-add:hover { background-color: #f57c00; }
+        
+        .btn-reset {
+            background-color: #e53935;
+            color: white;
+            margin-top: 10px;
+        }
+        .btn-reset:hover { background-color: #c62828; }
+
+        /* قسم التوقعات */
+        .input-group {
+            margin-bottom: 20px;
+        }
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+        .match-card {
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .team-name {
+            font-weight: bold;
+            width: 30%;
+            text-align: center;
+            color: #1a73e8;
+        }
+        .score-inputs {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .score-inputs input {
+            width: 50px;
+            text-align: center;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+        button {
+            border: none;
+            padding: 12px;
+            width: 100%;
+            font-size: 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.3s;
+            font-weight: bold;
+        }
+        .btn-submit {
+            background-color: #1a73e8;
+            color: white;
+        }
+        .btn-submit:hover { background-color: #1557b0; }
+
+        .prediction-item {
+            background: #e8f0fe;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 6px;
+            border-right: 5px solid #1a73e8;
+        }
+        .prediction-item strong {
+            color: #1a73e8;
+            font-size: 18px;
+        }
+        .prediction-details {
+            margin-top: 10px;
+            font-size: 15px;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <!-- قسم الإدارة لإضافة المباريات -->
+        <div class="admin-panel">
+            <h3>⚙️ لوحة التحكم (إضافة مباريات اليوم)</h3>
+            <div class="add-match-inputs">
+                <input type="text" id="newTeamA" placeholder="اسم الفريق الأول">
+                <span style="align-self: center; font-weight: bold;">ضد</span>
+                <input type="text" id="newTeamB" placeholder="اسم الفريق الثاني">
+            </div>
+            <button class="btn-add" onclick="addNewMatch()">➕ إضافة المباراة للجدول</button>
+            <button class="btn-reset" onclick="resetDay()">🗑️ مسح الكل وبدء يوم جديد</button>
+        </div>
+
+        <h2>⚽ توقعات مباريات اليوم ⚽</h2>
+        
+        <div class="input-group">
+            <label for="username">اسم المتوقع:</label>
+            <input type="text" id="username" placeholder="اكتب اسمك هنا..." required>
+        </div>
+
+        <div id="matches-container">
+            <!-- سيتم عرض المباريات المضافة هنا -->
+        </div>
+
+        <button class="btn-submit" onclick="savePrediction()" id="submitBtn" style="display: none;">إرسال التوقعات</button>
+
+        <hr style="margin: 30px 0; border: 0; border-top: 1px solid #ddd;">
+
+        <h3>📋 لوحة التوقعات المسجلة</h3>
+        <div id="predictions-list">
+            <!-- سيتم عرض التوقعات السابقة هنا -->
+        </div>
+    </div>
+
+    <script>
+        // المتغيرات الأساسية (نجلبها من الذاكرة المحلية إن وجدت)
+        let matches = JSON.parse(localStorage.getItem('dailyMatches')) || [];
+        let predictions = JSON.parse(localStorage.getItem('dailyPredictions')) || [];
+
+        // 1. دالة إضافة مباراة جديدة (من قبل المشرف)
+        function addNewMatch() {
+            const teamA = document.getElementById('newTeamA').value.trim();
+            const teamB = document.getElementById('newTeamB').value.trim();
+
+            if (!teamA || !teamB) {
+                alert('يرجى كتابة اسم الفريقين!');
+                return;
+            }
+
+            const newMatch = {
+                id: Date.now(), // إنشاء رقم تعريفي فريد
+                teamA: teamA,
+                teamB: teamB
+            };
+
+            matches.push(newMatch);
+            localStorage.setItem('dailyMatches', JSON.stringify(matches)); // الحفظ
+            
+            // تفريغ الحقول وإعادة العرض
+            document.getElementById('newTeamA').value = '';
+            document.getElementById('newTeamB').value = '';
+            renderMatches();
+        }
+
+        // 2. دالة عرض المباريات للمستخدم ليتوقعها
+        function renderMatches() {
+            const container = document.getElementById('matches-container');
+            const submitBtn = document.getElementById('submitBtn');
+            container.innerHTML = '';
+            
+            if (matches.length === 0) {
+                container.innerHTML = '<p style="text-align:center; color:#777;">لم يتم إضافة أي مباريات لهذا اليوم بعد.</p>';
+                submitBtn.style.display = 'none';
+                return;
+            }
+
+            submitBtn.style.display = 'block';
+
+            matches.forEach(match => {
+                const matchHTML = `
+                    <div class="match-card" id="match-${match.id}">
+                        <div class="team-name">${match.teamA}</div>
+                        <div class="score-inputs">
+                            <input type="number" min="0" class="score-a" placeholder="0">
+                            <span>-</span>
+                            <input type="number" min="0" class="score-b" placeholder="0">
+                        </div>
+                        <div class="team-name">${match.teamB}</div>
+                    </div>
+                `;
+                container.innerHTML += matchHTML;
+            });
+        }
+
+        // 3. دالة حفظ التوقع الخاص بالمستخدم
+        function savePrediction() {
+            const username = document.getElementById('username').value.trim();
+            
+            if (!username) {
+                alert('يرجى كتابة اسمك أولاً!');
+                return;
+            }
+
+            let userPrediction = {
+                name: username,
+                time: new Date().toLocaleTimeString('ar-EG'),
+                results: []
+            };
+
+            let allInputsFilled = true;
+
+            matches.forEach(match => {
+                const matchElement = document.getElementById(`match-${match.id}`);
+                const scoreA = matchElement.querySelector('.score-a').value;
+                const scoreB = matchElement.querySelector('.score-b').value;
+
+                if (scoreA === '' || scoreB === '') {
+                    allInputsFilled = false;
+                }
+
+                userPrediction.results.push({
+                    matchTitle: `${match.teamA} ضد ${match.teamB}`,
+                    score: `${scoreA} - ${scoreB}`
+                });
+            });
+
+            if (!allInputsFilled) {
+                alert('يرجى إدخال توقعاتك لجميع المباريات المعروضة.');
+                return;
+            }
+            
+            predictions.push(userPrediction);
+            localStorage.setItem('dailyPredictions', JSON.stringify(predictions));
+
+            alert('تم حفظ توقعاتك بنجاح!');
+            document.getElementById('username').value = '';
+            renderMatches(); // لإفراغ حقول التوقع
+            displayPredictions();
+        }
+
+        // 4. دالة عرض التوقعات المسجلة
+        function displayPredictions() {
+            const list = document.getElementById('predictions-list');
+            list.innerHTML = '';
+            
+            if(predictions.length === 0) {
+                list.innerHTML = '<p style="text-align:center; color:#777;">لا توجد توقعات مسجلة حتى الآن.</p>';
+                return;
+            }
+
+            // عرض أحدث التوقعات من الأعلى
+            [...predictions].reverse().forEach(prediction => {
+                let detailsHTML = '';
+                prediction.results.forEach(res => {
+                    detailsHTML += `<div>🔹 ${res.matchTitle} : <b>(${res.score})</b></div>`;
+                });
+
+                const html = `
+                    <div class="prediction-item">
+                        <strong>👤 ${prediction.name}</strong> <small style="color:#777; float:left;">${prediction.time}</small>
+                        <div class="prediction-details">
+                            ${detailsHTML}
+                        </div>
+                    </div>
+                `;
+                list.innerHTML += html;
+            });
+        }
+
+        // 5. دالة مسح كل شيء لبدء يوم جديد
+        function resetDay() {
+            if(confirm('هل أنت متأكد أنك تريد مسح جميع المباريات والتوقعات للبدء بيوم جديد؟')) {
+                matches = [];
+                predictions = [];
+                localStorage.removeItem('dailyMatches');
+                localStorage.removeItem('dailyPredictions');
+                renderMatches();
+                displayPredictions();
+            }
+        }
+
+        // تشغيل الدوال عند تحميل الصفحة
+        window.onload = () => {
+            renderMatches();
+            displayPredictions();
+        };
+    </script>
+</body>
+</html>
