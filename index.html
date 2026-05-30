@@ -241,49 +241,50 @@
 
         // 3. دالة حفظ التوقع الخاص بالمستخدم
         function savePrediction() {
-            const username = document.getElementById('username').value.trim();
-            
-            if (!username) {
-                alert('يرجى كتابة اسمك أولاً!');
-                return;
-            }
 
-            let userPrediction = {
-                name: username,
-                time: new Date().toLocaleTimeString('ar-EG'),
-                results: []
-            };
+    const username = document.getElementById('username').value.trim();
 
-            let allInputsFilled = true;
+    if (!username) {
+        alert('يرجى كتابة اسمك أولاً!');
+        return;
+    }
 
-            matches.forEach(match => {
-                const matchElement = document.getElementById(`match-${match.id}`);
-                const scoreA = matchElement.querySelector('.score-a').value;
-                const scoreB = matchElement.querySelector('.score-b').value;
+    let allInputsFilled = true;
 
-                if (scoreA === '' || scoreB === '') {
-                    allInputsFilled = false;
-                }
+    let whatsappMessage =
+`⚽ توقع جديد
 
-                userPrediction.results.push({
-                    matchTitle: `${match.teamA} ضد ${match.teamB}`,
-                    score: `${scoreA} - ${scoreB}`
-                });
-            });
+👤 الاسم: ${username}
 
-            if (!allInputsFilled) {
-                alert('يرجى إدخال توقعاتك لجميع المباريات المعروضة.');
-                return;
-            }
-            
-            predictions.push(userPrediction);
-            localStorage.setItem('dailyPredictions', JSON.stringify(predictions));
+📊 التوقعات:
 
-            alert('تم حفظ توقعاتك بنجاح!');
-            document.getElementById('username').value = '';
-            renderMatches(); // لإفراغ حقول التوقع
-            displayPredictions();
+`;
+
+    matches.forEach(match => {
+
+        const matchElement = document.getElementById(`match-${match.id}`);
+
+        const scoreA = matchElement.querySelector('.score-a').value;
+        const scoreB = matchElement.querySelector('.score-b').value;
+
+        if (scoreA === '' || scoreB === '') {
+            allInputsFilled = false;
         }
+
+        whatsappMessage += `${match.teamA} ${scoreA} - ${scoreB} ${match.teamB}\n`;
+    });
+
+    if (!allInputsFilled) {
+        alert('يرجى إدخال توقعاتك لجميع المباريات المعروضة.');
+        return;
+    }
+
+    window.open(
+        "https://wa.me/967772881027?text=" +
+        encodeURIComponent(whatsappMessage),
+        "_blank"
+    );
+}
 
         // 4. دالة عرض التوقعات المسجلة
         function displayPredictions() {
